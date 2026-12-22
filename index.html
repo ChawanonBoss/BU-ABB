@@ -2234,7 +2234,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 // Bump the patch number (x.y.PATCH) every time a change gets pushed to git — see CLAUDE.md
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const railMenuVersionEl = document.getElementById('railMenuVersion');
 if (railMenuVersionEl) railMenuVersionEl.textContent = `Version ${APP_VERSION}`;
 
@@ -5556,8 +5556,18 @@ $('errorSeverityFilter').addEventListener('change', renderErrorLog);
 
 let selectedTargetYear = new Date().getFullYear();
 
-function refreshTargetYearFilter(){
+// From December on, next year is offered too, so admins can set its targets before it starts.
+// Only for this targets table — the other pages' year filters stay on years that have data.
+function buildTargetYearOptionsList(){
   const years = buildYearOptionsList();
+  const now = new Date();
+  const nextYear = now.getFullYear() + 1;
+  if (now.getMonth() === 11 && !years.includes(nextYear)) years.push(nextYear);
+  return years.sort((a,b) => b-a);
+}
+
+function refreshTargetYearFilter(){
+  const years = buildTargetYearOptionsList();
   const sel = $('targetYearFilter');
   sel.innerHTML = years.map(y => `<option value="${y}" ${y===selectedTargetYear?'selected':''}>${t('ปี')} ${y+543}</option>`).join('');
 }

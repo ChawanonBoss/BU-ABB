@@ -6,6 +6,7 @@ behind each of these.
 
 Run with: python3 tests/features_test.py
 """
+import datetime
 import sys
 
 from harness import serve_repo, new_page, sign_in_as_admin
@@ -202,6 +203,43 @@ def check_commission_config_anchor_guard():
 
             assert errors == [], f"JS error(s) during commission anchor guard check: {errors}"
     print("check_commission_config_anchor_guard: OK")
+
+
+def check_target_year_offers_next_year_in_december():
+    # The Users page targets table offers next year from 1 December, not before, and a target
+    # typed there must be saved under next year. The current year stays selected by default.
+    for now, expected in (("2026-11-30T12:00:00", ["2026"]), ("2026-12-01T12:00:00", ["2027", "2026"])):
+        with serve_repo() as base_url:
+            with new_page() as (page, errors):
+                page.clock.set_fixed_time(datetime.datetime.fromisoformat(now))
+                sign_in_as_admin(page, base_url)
+                page.evaluate("""() => {
+                    data.orders = [];
+                    data.users = [{ id: 'sales1', name: 'Sales One', email: 's1@example.com', role: 'user' }];
+                    refreshTargetYearFilter();
+                    showTab('users');
+                    renderUserTargets();
+                }""")
+                options = page.eval_on_selector_all("#targetYearFilter option", "els => els.map(e => e.value)")
+                assert options == expected, f"{now}: expected target years {expected}, got {options}"
+                assert page.input_value("#targetYearFilter") == "2026", "current year must stay the default"
+                dash = page.evaluate("() => { refreshDashboardYearFilter(); return [...document.querySelectorAll('#dashboardYearFilter option')].map(e => e.value); }")
+                assert dash == ["2026"], f"dashboard year filter must not offer next year, got {dash}"
+
+                if "2027" in expected:
+                    page.select_option("#targetYearFilter", "2027")
+                    page.evaluate("""() => {
+                        const input = document.querySelectorAll('#userTargetsBody input')[1];
+                        input.value = '12,000,000';
+                        input.dispatchEvent(new Event('change'));
+                    }""")
+                    page.wait_for_timeout(200)
+                    saved = page.evaluate("() => getUserTarget('sales1', 2027).shippedTarget")
+                    assert saved == 12000000, f"next year's target was not saved under 2027, got {saved}"
+                    assert page.evaluate("() => getUserTarget('sales1', 2026).shippedTarget") == 0
+
+                assert errors == [], f"JS error(s) during target year check: {errors}"
+    print("check_target_year_offers_next_year_in_december: OK")
 
 
 def check_gp_target_is_a_locked_constant():
@@ -520,6 +558,7 @@ CHECKS = [
     check_sign_out_hides_person_filter,
     check_trash_purge_banner_and_bulk_delete,
     check_commission_config_anchor_guard,
+    check_target_year_offers_next_year_in_december,
     check_gp_target_is_a_locked_constant,
     check_dark_mode_soft_token_contrast,
     check_warranty_alert_dismiss,
