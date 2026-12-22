@@ -915,6 +915,10 @@
     white-space:nowrap;
     transition:transform .12s ease, opacity .15s ease;
   }
+  .icon-btn.icon-only{ width:30px; padding:0; flex-shrink:0; }
+  /* A real table cell (not flex) so the row divider stays level next to two-line cells. */
+  #ordersBody .row-actions{ display:table-cell; white-space:nowrap; }
+  #ordersBody .row-actions .icon-btn + .icon-btn{ margin-left:4px; }
   .icon-btn:hover{ opacity:0.8; transform:translateY(-1px); }
   .icon-btn:active{ transform:scale(0.95); }
 
@@ -955,6 +959,10 @@
     font-size:13px;
     color:var(--ink);
   }
+
+  .modal.order-modal{ max-width:1000px; max-height:calc(100vh - 40px); overflow-y:auto; }
+  #orderForm .field input{ width:100%; min-width:0; box-sizing:border-box; }
+  @media (max-width:760px){ #orderForm .form-grid{ grid-template-columns:minmax(0,1fr); } }
 
   .commission-yearly-table{ font-size:12.5px; }
   .commission-yearly-table th{ padding:6px 6px; font-size:11px; }
@@ -1632,39 +1640,6 @@
 
       <!-- Orders tab -->
       <div id="tab-orders" class="tab-panel" style="display:none;">
-        <div class="panel" id="orderCreatePanel" style="display:none;">
-          <div class="panel-head"><h3>เพิ่มคำสั่งซื้อใหม่</h3></div>
-          <form id="orderForm">
-            <div class="form-grid">
-              <div class="field">
-                <label>เลขที่ใบเสนอราคา (SO)</label>
-                <div class="locked-input-group">
-                  <span class="locked-prefix">SO</span>
-                  <input type="text" id="ordSOMain" inputmode="numeric" autocomplete="off" placeholder="20261001" maxlength="8" required style="flex:1.6;">
-                  <span class="locked-prefix">-</span>
-                  <input type="text" id="ordSOSeq" inputmode="numeric" autocomplete="off" placeholder="001" maxlength="3" required style="flex:0.9;">
-                </div>
-              </div>
-              <div class="field"><label>ชื่อลูกค้า</label><div class="autocomplete-wrap"><input type="text" id="ordCustomer" autocomplete="off" placeholder="พิมพ์เพื่อค้นหาจากรายชื่อลูกค้า" required></div></div>
-              <div class="field"><label>สินค้า</label><div class="autocomplete-wrap"><input type="text" id="ordProduct" autocomplete="off" placeholder="ABB, Philips, Socomec" required></div></div>
-              <div class="field"><label>ราคารวม (บาท)</label><input type="text" inputmode="decimal" id="ordPrice" placeholder="0.00" oninput="formatMoneyLive(this)" required></div>
-              <div class="field"><label>วันที่สั่งซื้อ</label>
-                <div class="date-edit-wrap">
-                  <input type="date" id="ordDate" required>
-                  <span class="date-display-text" id="ordDateDisplay">วัน/เดือน/ปี</span>
-                </div>
-              </div>
-            </div>
-            <div id="ordCustomerQuickAdd" class="quick-add-banner" style="display:none;">
-              <span id="ordCustomerQuickAddLabel"></span>
-              <button type="button" class="btn outline" id="ordCustomerQuickAddBtn">+ เพิ่มลูกค้าใหม่</button>
-            </div>
-            <button type="submit" class="btn">บันทึกคำสั่งซื้อ</button>
-          </form>
-          <datalist id="customerOptions"></datalist>
-          <datalist id="productOptions"></datalist>
-        </div>
-
         <div class="panel">
           <div class="panel-head">
             <h3>รายการคำสั่งซื้อทั้งหมด <span class="badge-count neutral" id="ordersTotalCount" style="display:none;"></span></h3>
@@ -2057,6 +2032,45 @@
         </div>
       </div>
 
+<!-- New order form -->
+<div class="modal-overlay" id="orderModal" data-close-btn="orderFormCancelBtn" style="display:none;">
+  <div class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="orderFormHeading">
+    <h3 class="serif" id="orderFormHeading" style="font-size:18px; margin-bottom:18px;">เพิ่มคำสั่งซื้อใหม่</h3>
+    <form id="orderForm">
+      <div class="form-grid">
+        <div class="field">
+          <label>เลขที่ใบเสนอราคา (SO)</label>
+          <div class="locked-input-group">
+            <span class="locked-prefix">SO</span>
+            <input type="text" id="ordSOMain" inputmode="numeric" autocomplete="off" placeholder="20261001" maxlength="8" required style="flex:1.6;">
+            <span class="locked-prefix">-</span>
+            <input type="text" id="ordSOSeq" inputmode="numeric" autocomplete="off" placeholder="001" maxlength="3" required style="flex:0.9;">
+          </div>
+        </div>
+        <div class="field"><label>ชื่อลูกค้า</label><div class="autocomplete-wrap"><input type="text" id="ordCustomer" autocomplete="off" placeholder="พิมพ์เพื่อค้นหาจากรายชื่อลูกค้า" required></div></div>
+        <div class="field"><label>สินค้า</label><div class="autocomplete-wrap"><input type="text" id="ordProduct" autocomplete="off" placeholder="ABB, Philips, Socomec" required></div></div>
+        <div class="field"><label>ราคารวม (บาท)</label><input type="text" inputmode="decimal" id="ordPrice" placeholder="0.00" oninput="formatMoneyLive(this)" required></div>
+        <div class="field"><label>วันที่สั่งซื้อ</label>
+          <div class="date-edit-wrap">
+            <input type="date" id="ordDate" required>
+            <span class="date-display-text" id="ordDateDisplay">วัน/เดือน/ปี</span>
+          </div>
+        </div>
+      </div>
+      <div id="ordCustomerQuickAdd" class="quick-add-banner" style="display:none;">
+        <span id="ordCustomerQuickAddLabel"></span>
+        <button type="button" class="btn outline" id="ordCustomerQuickAddBtn">+ เพิ่มลูกค้าใหม่</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn outline" id="orderFormCancelBtn">ปิด</button>
+        <button type="submit" class="btn" id="orderFormSubmitBtn">บันทึกคำสั่งซื้อ</button>
+      </div>
+    </form>
+  </div>
+  <datalist id="customerOptions"></datalist>
+  <datalist id="productOptions"></datalist>
+</div>
+
 <!-- Excel import mapping modal -->
 <div class="modal-overlay" id="importModal" data-close-btn="importCancelBtn" style="display:none;">
   <div class="modal">
@@ -2234,7 +2248,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 // Bump the patch number (x.y.PATCH) every time a change gets pushed to git — see CLAUDE.md
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.2.0';
 const railMenuVersionEl = document.getElementById('railMenuVersion');
 if (railMenuVersionEl) railMenuVersionEl.textContent = `Version ${APP_VERSION}`;
 
@@ -2404,7 +2418,7 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  const openModal = Array.from(document.querySelectorAll('.modal-overlay')).find(m => getComputedStyle(m).display !== 'none');
+  const openModal = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => getComputedStyle(m).display !== 'none').pop();   // last = topmost, e.g. a confirm over a form
   if (openModal && openModal.dataset.closeBtn){
     $(openModal.dataset.closeBtn).click();
   }
@@ -2724,6 +2738,8 @@ auth.onAuthStateChanged(async (user) => {
     currentUserEmail = null; currentUserName = ''; currentUserUid = null; currentUserRole = 'user';
     data = { orders: [], customers: [], users: [], pendingRoles: [], monthlyGP: [], userTargets: [], promotions: [], promotionPrepared: [], auditLog: [], errorLog: [], commissionConfig: null };
     auditOlderEntries = []; auditHasMoreOlder = true;
+    $('orderModal').style.display = 'none';
+    $('orderForm').reset();
     $('gate').style.display = 'block';
     $('sidebar').style.display = 'none';
     $('globalSearchWrap').style.display = 'none';
@@ -4384,13 +4400,11 @@ function renderOrders(){
       </td>
       ${currentUserRole==='admin' ? `<td title="${escapeHtml(getUserDisplayName(o.createdBy))}">${escapeHtml(getUserInitials(o.createdBy))}</td>` : ''}
       <td class="row-actions">
-        ${o.status!=='cancelled' ? `<button class="icon-btn cancel-btn" onclick="confirmAction('ต้องการยกเลิกคำสั่งซื้อนี้ใช่ไหม?', () => cancelOrder('${o.id}'))" title="${t('ยกเลิกคำสั่งซื้อ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"></line></svg>
-          ${t('ยกเลิก')}
+        ${o.status!=='cancelled' ? `<button class="icon-btn icon-only cancel-btn" onclick="confirmAction('ต้องการยกเลิกคำสั่งซื้อนี้ใช่ไหม?', () => cancelOrder('${o.id}'))" title="${t('ยกเลิกคำสั่งซื้อ')}" aria-label="${t('ยกเลิกคำสั่งซื้อ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"></line></svg>
         </button>` : ''}
-        <button class="icon-btn delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          DELETE
+        <button class="icon-btn icon-only delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}" aria-label="${t('ลบ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
         </button>
       </td>
     </tr>
@@ -4551,9 +4565,8 @@ function renderCancelledOrders(){
       <td>${o.shipDate ? fmtDate(o.shipDate) : '-'}</td>
       <td><span class="badge cancelled">CANCELLED</span></td>
       <td class="row-actions">
-        ${currentUserRole==='admin' ? `<button class="icon-btn delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          DELETE
+        ${currentUserRole==='admin' ? `<button class="icon-btn icon-only delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}" aria-label="${t('ลบ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
         </button>` : ''}
       </td>
     </tr>
@@ -4650,9 +4663,8 @@ function renderWarranty(){
       <td><input type="text" class="inline-input" value="${escapeHtml(o.warrantyNotes||'')}" placeholder="${t('หมายเหตุ')}" onchange="setOrderField('${o.id}','warrantyNotes',this.value)"></td>
       ${currentUserRole==='admin' ? `<td title="${escapeHtml(getUserDisplayName(o.createdBy))}">${escapeHtml(getUserInitials(o.createdBy))}</td>` : ''}
       <td class="row-actions center-actions">
-        ${currentUserRole==='admin' ? `<button class="icon-btn delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          DELETE
+        ${currentUserRole==='admin' ? `<button class="icon-btn icon-only delete-btn" onclick="confirmAction('ต้องการลบคำสั่งซื้อนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteOrder('${o.id}'))" title="${t('ลบ')}" aria-label="${t('ลบ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
         </button>` : ''}
       </td>
     </tr>
@@ -4714,9 +4726,9 @@ function ensureAutocompletePanel(){
   acPanel.id = 'globalAutocompletePanel';
   document.body.appendChild(acPanel);
   acPanel.addEventListener('mousedown', (e) => {
+    e.preventDefault();   // keep focus in the field, also when only the list's scrollbar is used
     const item = e.target.closest('.autocomplete-item');
     if (!item || !acActiveInput) return;
-    e.preventDefault();
     const idx = Number(item.dataset.idx);
     const val = acCurrentItems[idx];
     acActiveInput.value = val;
@@ -4767,7 +4779,12 @@ function updateAutocompleteActive(){
 function attachAutocomplete(input, getOptionsFn){
   input.addEventListener('focus', () => openAutocomplete(input, getOptionsFn));
   input.addEventListener('input', () => openAutocomplete(input, getOptionsFn));
-  input.addEventListener('blur', () => setTimeout(closeAutocomplete, 120));
+  // Already focused but closed (Esc, or after picking): focus will not fire again, so reopen here.
+  input.addEventListener('click', () => { if (acActiveInput !== input) openAutocomplete(input, getOptionsFn); });
+  // The panel is shared by every field, so a field may only close it while it still owns it.
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (acActiveInput === input && document.activeElement !== input) closeAutocomplete();
+  }, 120));
   input.addEventListener('keydown', (e) => {
     if (!acPanel || !acPanel.classList.contains('show') || acActiveInput !== input) return;
     if (e.key === 'ArrowDown'){
@@ -4786,10 +4803,13 @@ function attachAutocomplete(input, getOptionsFn){
         closeAutocomplete();
       }
     } else if (e.key === 'Escape'){
+      e.stopPropagation();   // close just the list, not the form behind it
       closeAutocomplete();
     }
   });
-  window.addEventListener('resize', () => { if (acActiveInput === input) positionAutocompletePanel(input); });
+  const follow = () => { if (acActiveInput === input) positionAutocompletePanel(input); };
+  window.addEventListener('resize', follow);
+  window.addEventListener('scroll', follow, true);
 }
 
 attachAutocomplete($('ordCustomer'), () => [...new Set(getVisibleCustomers().map(c=>c.name).filter(Boolean))]);
@@ -4974,6 +4994,11 @@ $('ordersShipMonthFilter').addEventListener('change', () => { ordersCurrentPage 
 
 $('ordSOMain').addEventListener('input', (e) => {
   e.target.value = e.target.value.replace(/\D/g, '');
+  // All 8 digits typed: carry on in the part after the dash. Not when fixing a digit in the middle.
+  if (e.target.value.length === e.target.maxLength && e.target.selectionStart === e.target.maxLength){
+    $('ordSOSeq').focus();
+    $('ordSOSeq').select();
+  }
 });
 $('ordSOSeq').addEventListener('input', (e) => {
   e.target.value = e.target.value.replace(/\D/g, '');
@@ -4981,6 +5006,32 @@ $('ordSOSeq').addEventListener('input', (e) => {
 $('ordDate').addEventListener('change', (e) => {
   $('ordDateDisplay').textContent = e.target.value ? fmtDate(e.target.value) : t('วัน/เดือน/ปี');
 });
+
+// True from the first click until the write settles, so repeated clicks (or a slow connection) can
+// never store the same order twice. Set synchronously, before anything is awaited.
+let savingOrder = false;
+function setOrderSaving(on){
+  savingOrder = on;
+  $('orderFormSubmitBtn').disabled = on;
+  $('ordCustomerQuickAddBtn').disabled = on;
+  $('orderFormSubmitBtn').textContent = t(on ? 'กำลังบันทึก...' : 'บันทึกคำสั่งซื้อ');
+}
+async function runOrderSave(saveFn){
+  if (savingOrder) return;
+  setOrderSaving(true);
+  try{ await saveFn(); } finally { setOrderSaving(false); }
+}
+// One SO can really have several orders, so a repeated number asks first instead of being refused.
+function confirmRepeatedSO(saveFn){
+  const so = 'SO' + $('ordSOMain').value.trim() + '-' + $('ordSOSeq').value.trim();
+  const existing = data.orders.find(o => o.so === so);
+  if (!existing){ runOrderSave(saveFn); return; }
+  confirmAction(currentLang === 'en'
+    ? `${so} already exists (${existing.customer||'-'} / ${existing.product||'-'}). Save another order with the same number?`
+    : `มี ${so} อยู่แล้ว (${existing.customer||'-'} / ${existing.product||'-'}) ต้องการบันทึกเลขเดิมซ้ำใช่ไหม?`, () => runOrderSave(saveFn));
+}
+function closeOrderModal(){ $('orderModal').style.display = 'none'; }
+$('orderFormCancelBtn').addEventListener('click', closeOrderModal);
 
 async function saveNewOrder(customerName){
   setSync('saving');
@@ -5002,7 +5053,7 @@ async function saveNewOrder(customerName){
     logAudit('สร้างคำสั่งซื้อ', `${newSo} — ${customerName}`);
     $('orderForm').reset();
     $('ordDateDisplay').textContent = t('วัน/เดือน/ปี');
-    $('orderCreatePanel').style.display = 'none';
+    closeOrderModal();
     hideOrderCustomerQuickAdd();
     if (newOrderDate){
       const newOrderYear = new Date(newOrderDate).getFullYear();
@@ -5031,8 +5082,11 @@ function hideOrderCustomerQuickAdd(){
 async function quickAddCustomerAndSaveOrder(customerName){
   setSync('saving');
   try{
-    await db.collection('customers').add({ name: customerName, createdBy: currentUserUid });
-    logAudit('เพิ่มลูกค้า', customerName);
+    // Already there when an earlier try stored the customer but not the order.
+    if (!getVisibleCustomers().some(c => c.name.trim().toLowerCase() === customerName.toLowerCase())){
+      await db.collection('customers').add({ name: customerName, createdBy: currentUserUid });
+      logAudit('เพิ่มลูกค้า', customerName);
+    }
     await saveNewOrder(customerName);
   }catch(err){
     setSync('error');
@@ -5040,15 +5094,16 @@ async function quickAddCustomerAndSaveOrder(customerName){
   }
 }
 
-$('orderForm').addEventListener('submit', async (e) => {
+$('orderForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (savingOrder) return;
   const customerName = $('ordCustomer').value.trim();
   const knownCustomer = (getVisibleCustomers()).find(c => c.name.trim().toLowerCase() === customerName.toLowerCase());
   if (!knownCustomer){
     const el = $('ordCustomerQuickAdd');
     if (el){
       $('ordCustomerQuickAddLabel').textContent = currentLang === 'en' ? `"${customerName}" not found in the customer list` : `ไม่พบ "${customerName}" ในรายชื่อลูกค้า`;
-      $('ordCustomerQuickAddBtn').onclick = () => quickAddCustomerAndSaveOrder(customerName);
+      $('ordCustomerQuickAddBtn').onclick = () => confirmRepeatedSO(() => quickAddCustomerAndSaveOrder(customerName));
       el.style.display = 'flex';
     } else {
       toast('ไม่พบชื่อลูกค้านี้ในรายชื่อลูกค้า — กรุณาเพิ่มลูกค้าที่หน้า "รายชื่อลูกค้า" ก่อน');
@@ -5056,7 +5111,7 @@ $('orderForm').addEventListener('submit', async (e) => {
     return;
   }
   hideOrderCustomerQuickAdd();
-  await saveNewOrder(knownCustomer.name);
+  confirmRepeatedSO(() => saveNewOrder(knownCustomer.name));
 });
 
 const NUMERIC_ORDER_FIELDS = ['gp', 'warrantyMonths'];
@@ -5179,9 +5234,8 @@ function renderCustomers(){
       <td>${fmtMoney(customerOrderAmount(c.name))}</td>
       ${currentUserRole==='admin' ? `<td title="${escapeHtml(getUserDisplayName(c.createdBy))}">${escapeHtml(getUserInitials(c.createdBy))}</td>` : ''}
       <td class="row-actions">
-        <button class="icon-btn delete-btn" onclick="event.stopPropagation(); confirmAction('ต้องการลบลูกค้ารายนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteCustomer('${c.id}'))" title="${t('ลบ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          DELETE
+        <button class="icon-btn icon-only delete-btn" onclick="event.stopPropagation(); confirmAction('ต้องการลบลูกค้ารายนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้', () => deleteCustomer('${c.id}'))" title="${t('ลบ')}" aria-label="${t('ลบ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
         </button>
       </td>
     </tr>
@@ -5356,9 +5410,8 @@ function renderUsers(){
         </select>
       </td>
       <td class="row-actions">
-        ${!(u._kind==='user' && u._id===currentUserUid) ? `<button class="icon-btn delete-btn" onclick="confirmAction('ต้องการลบผู้ใช้งานนี้ใช่ไหม?', () => deleteUser('${u._kind}','${escapeHtml(u._id)}'))" title="${t('ลบ')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          DELETE
+        ${!(u._kind==='user' && u._id===currentUserUid) ? `<button class="icon-btn icon-only delete-btn" onclick="confirmAction('ต้องการลบผู้ใช้งานนี้ใช่ไหม?', () => deleteUser('${u._kind}','${escapeHtml(u._id)}'))" title="${t('ลบ')}" aria-label="${t('ลบ')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
         </button>` : ''}
       </td>
     </tr>
@@ -5710,8 +5763,9 @@ $('promoCreateToggleBtn').addEventListener('click', () => {
 });
 
 $('orderCreateToggleBtn').addEventListener('click', () => {
-  const panel = $('orderCreatePanel');
-  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  hideOrderCustomerQuickAdd();
+  $('orderModal').style.display = 'flex';
+  $('ordSOMain').focus();
 });
 $('customerCreateToggleBtn').addEventListener('click', () => {
   const panel = $('customerCreatePanel');

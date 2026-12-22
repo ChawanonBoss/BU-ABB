@@ -242,6 +242,122 @@ def check_target_year_offers_next_year_in_december():
     print("check_target_year_offers_next_year_in_december: OK")
 
 
+def check_order_modal_blocks_duplicate_saves():
+    # Repeated fast clicks on a slow connection must store one order (and one new customer), and
+    # reusing an existing SO number must ask first.
+    with serve_repo() as base_url:
+        with new_page() as (page, errors):
+            sign_in_as_admin(page, base_url)
+            page.evaluate("""() => {
+                window.failNext = false;
+                const realCollection = db.collection;
+                db.collection = (name) => {
+                    const c = realCollection(name);
+                    if (name !== 'orders' && name !== 'customers') return c;
+                    const realAdd = c.add.bind(c);
+                    c.add = async (doc) => {
+                        await new Promise(r => setTimeout(r, 300));
+                        if (window.failNext){ window.failNext = false; throw new Error('offline'); }
+                        return realAdd(doc);
+                    };
+                    return c;
+                };
+                showTab('orders');
+            }""")
+
+            def fill(seq, customer):
+                page.click("#orderCreateToggleBtn")
+                assert page.is_visible("#orderModal")
+                page.fill("#ordSOMain", "20261222")
+                page.fill("#ordSOSeq", seq)
+                page.fill("#ordCustomer", customer)
+                page.fill("#ordProduct", "ABB")
+                page.fill("#ordPrice", "1000")
+                page.fill("#ordDate", "2026-12-22")
+
+            counts = "() => [data.orders.length, data.customers.length]"
+            triple = "s => { const b = document.querySelector(s); b.click(); b.click(); b.click(); }"
+
+            fill("001", "New Cust")
+            page.click("#orderFormSubmitBtn")
+            page.evaluate(triple, "#ordCustomerQuickAddBtn")
+            page.wait_for_timeout(100)
+            assert page.is_disabled("#orderFormSubmitBtn"), "save button must lock while saving"
+            page.wait_for_timeout(1000)
+            assert page.evaluate(counts) == [1, 1], page.evaluate(counts)
+            assert not page.is_visible("#orderModal"), "modal must close after saving"
+
+            fill("002", "New Cust")
+            page.evaluate("() => { window.failNext = true; }")
+            page.click("#orderFormSubmitBtn")
+            page.wait_for_timeout(600)
+            assert page.is_visible("#orderModal") and page.is_enabled("#orderFormSubmitBtn"), "a failed save must be retryable"
+            page.evaluate(triple, "#orderFormSubmitBtn")
+            page.wait_for_timeout(700)
+            assert page.evaluate(counts) == [2, 1], page.evaluate(counts)
+
+            fill("002", "New Cust")
+            page.click("#orderFormSubmitBtn")
+            page.wait_for_timeout(500)
+            assert page.is_visible("#confirmModal") and page.evaluate(counts) == [2, 1], "repeated SO must ask first"
+            page.keyboard.press("Escape")
+            assert not page.is_visible("#confirmModal") and page.is_visible("#orderModal"), "Esc closes only the top dialog"
+            page.click("#orderFormSubmitBtn")
+            page.click("#confirmModalOkBtn")
+            page.wait_for_timeout(700)
+            assert page.evaluate(counts) == [3, 1], page.evaluate(counts)
+            assert errors == [], f"JS error(s) during order modal check: {errors}"
+    print("check_order_modal_blocks_duplicate_saves: OK")
+
+
+def check_autocomplete_stays_open():
+    # Leaving one autocomplete field used to close the shared list 120ms later, even when the next
+    # field had just opened it, and clicking that field again did not bring it back.
+    with serve_repo() as base_url:
+        with new_page() as (page, errors):
+            sign_in_as_admin(page, base_url)
+            page.evaluate("""async () => {
+                await db.collection('customers').doc('c1').set({ name:'Cust', createdBy:'admin1' });
+                for (let i = 0; i < 30; i++) await db.collection('orders').doc('o' + i).set({ so:'S' + i, customer:'Cust', product:'Product ' + i, price:1, date:'2026-01-05', status:'pending', createdBy:'admin1' });
+                showTab('orders');
+            }""")
+            tops = page.eval_on_selector_all("#ordersBody tr:first-child .icon-only", "b => b.map(x => x.offsetTop)")
+            assert len(tops) == 2 and tops[0] == tops[1], f"cancel and delete must share one line: {tops}"
+            shown = "() => document.querySelector('.autocomplete-panel.show')?.textContent || ''"
+            page.click("#orderCreateToggleBtn")
+            focused = "() => document.activeElement.id"
+            so = "() => $('ordSOMain').value + '-' + $('ordSOSeq').value"
+            page.keyboard.type("2026122")
+            assert page.evaluate(focused) == "ordSOMain", "must not jump before the 8th digit"
+            page.keyboard.type("2001")
+            assert page.evaluate(focused) == "ordSOSeq" and page.evaluate(so) == "20261222-001", page.evaluate(so)
+            page.evaluate("() => { $('ordSOMain').focus(); $('ordSOMain').setSelectionRange(3, 4); }")
+            page.keyboard.type("7")
+            assert page.evaluate(focused) == "ordSOMain" and page.evaluate(so) == "20271222-001", "fixing a middle digit must not jump"
+            page.click("#ordCustomer")
+            page.click("#ordProduct")
+            page.wait_for_timeout(400)
+            assert "Product 1" in page.evaluate(shown), "list must stay open when moving between fields"
+
+            box = page.locator(".autocomplete-panel").bounding_box()
+            page.mouse.click(box["x"] + box["width"] - 4, box["y"] + box["height"] / 2)
+            page.wait_for_timeout(300)
+            assert page.evaluate(shown), "using the list's scrollbar must not close it"
+
+            page.keyboard.press("Escape")
+            assert not page.evaluate(shown) and page.is_visible("#orderModal"), "Esc closes the list, not the form"
+            page.click("#ordProduct")
+            assert page.evaluate(shown), "clicking the field again must reopen the list"
+            page.click(".autocomplete-item >> text='Product 7'")
+            assert page.input_value("#ordProduct") == "Product 7" and not page.evaluate(shown)
+            page.click("#ordProduct")
+            page.click("#ordPrice")
+            page.wait_for_timeout(300)
+            assert not page.evaluate(shown), "list must close when leaving for a plain field"
+            assert errors == [], f"JS error(s) during autocomplete check: {errors}"
+    print("check_autocomplete_stays_open: OK")
+
+
 def check_gp_target_is_a_locked_constant():
     # Target GP% is a fixed company policy (confirmed explicitly), not per-person/editable —
     # shown as a static sub-line under the "GP (%)" stat card. See CLAUDE.md "Commission
@@ -559,6 +675,8 @@ CHECKS = [
     check_trash_purge_banner_and_bulk_delete,
     check_commission_config_anchor_guard,
     check_target_year_offers_next_year_in_december,
+    check_order_modal_blocks_duplicate_saves,
+    check_autocomplete_stays_open,
     check_gp_target_is_a_locked_constant,
     check_dark_mode_soft_token_contrast,
     check_warranty_alert_dismiss,

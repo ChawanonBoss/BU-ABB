@@ -105,6 +105,12 @@ def main():
                 if leftover:
                     failures[tab] = leftover
 
+            page.evaluate("() => { showTab('orders'); document.getElementById('orderCreateToggleBtn').click(); }")
+            page.wait_for_timeout(250)
+            leftover = leftover_thai(page.evaluate(SCAN_JS))
+            if leftover:
+                failures["orders/form"] = leftover
+
             assert errors == [], f"Page threw JS error(s) during the i18n scan: {errors}"
             assert not failures, "Leftover Thai text found while in English mode:\n" + "\n".join(
                 f"  {tab}: {items}" for tab, items in failures.items()
