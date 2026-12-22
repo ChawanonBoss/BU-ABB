@@ -163,26 +163,27 @@ def check_commission_config_anchor_guard():
         with new_page() as (page, errors):
             sign_in_as_admin(page, base_url)
 
-            # The default bracket table must still reproduce both real, already-paid quarters —
-            # see CLAUDE.md "Commission calculator" for where these two numbers come from.
+            # The default bracket table must still reproduce every real, already-paid quarter —
+            # see CLAUDE.md "Commission calculator" for where these numbers come from.
             anchors = page.evaluate("""
                 () => COMMISSION_KNOWN_ANCHORS.map(a => {
                   const r = calcCommissionForConfig(DEFAULT_COMMISSION_CONFIG, a.shipped, a.gp, a.target);
                   return { label: a.label, expected: a.expected, actual: r.amount };
                 })
             """)
+            assert len(anchors) >= 3, "known paid quarters must never be removed"
             for a in anchors:
                 assert abs(a["actual"] - a["expected"]) < 1, (
                     f"DEFAULT_COMMISSION_CONFIG no longer reproduces {a['label']}: "
                     f"expected {a['expected']}, got {a['actual']}"
                 )
 
-            # Editing a bracket that both anchors fall into must surface a confirmation warning
+            # Editing a bracket that known anchors fall into must surface a confirmation warning
             # before saving, rather than silently overwriting the config.
             page.evaluate("""
                 () => {
                   openCommissionSettingsModal();
-                  commissionConfigDraft.gpBrackets[9].rate = 5.0; // 18-20% GP bracket, used by both anchors
+                  commissionConfigDraft.gpBrackets[9].rate = 5.0; // 18-20% GP bracket, used by Q1 and Q2
                 }
             """)
             page.click("#commissionSettingsSaveBtn")
